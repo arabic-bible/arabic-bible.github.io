@@ -1,11 +1,11 @@
 name: Publish website
 
-# Publishes ArabicBible-site.zip at https://arabic-bible.github.io/
-# and saves the same zip as the release "site-latest" (used for the Android app and IIS).
+# Publishes the uploaded site zip (any name ending in .zip) at https://arabic-bible.github.io/
+# and saves it as the release "site-latest" (used for the Android app and IIS).
 on:
   push:
     branches: [ main ]
-    paths: [ 'ArabicBible-site.zip' ]
+    paths: [ '**.zip', '.github/workflows/pages.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -25,11 +25,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Unpack the site
+      - name: Unpack the newest site zip
         run: |
           set -e
-          unzip -q ArabicBible-site.zip -d /tmp/site
+          ZIP=$(git log -1 --name-only --pretty=format: -- '*.zip' | grep -i '\.zip$' | while read f; do [ -f "$f" ] && echo "$f"; done | head -1)
+          [ -n "$ZIP" ] || ZIP=$(ls *.zip | head -1)
+          echo "Using: $ZIP"
+          cp "$ZIP" /tmp/ArabicBible-site.zip
+          unzip -q /tmp/ArabicBible-site.zip -d /tmp/site
           SRC=$(dirname "$(find /tmp/site -name index.html | head -1)")
           mkdir -p _site && cp -r "$SRC/." _site/
           rm -f _site/web.config
@@ -40,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete site-latest --yes --cleanup-tag || true
-          gh release create site-latest ArabicBible-site.zip --title "Latest website files (IIS zip)" --notes "Same files as https://arabic-bible.github.io/ - unzip into an IIS site folder."
+          gh release create site-latest /tmp/ArabicBible-site.zip --title "Latest website files (IIS zip)" --notes "Same files as https://arabic-bible.github.io/ - unzip into an IIS site folder."
 
       - uses: actions/configure-pages@v5
 
