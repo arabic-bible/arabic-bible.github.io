@@ -6,7 +6,7 @@ name: Publish website
 on:
   push:
     branches: [ main ]
-    paths: [ '**.zip', '.github/workflows/pages.yml' ]
+    paths: [ '**.zip' ]
   workflow_dispatch:
 
 permissions:
@@ -42,51 +42,12 @@ jobs:
           rm -f _site/web.config
           ls -la _site
 
-      - name: Build the single-file HTML package (with app icon + desktop shortcut)
+      - name: Build the single-file HTML package (Bible + أجبيتي, app icon + desktop shortcut .bat)
         run: |
           set -e
           pip install --quiet pillow
-          mkdir -p /tmp/html/ArabicBible-HTML
-          python3 - "$(dirname "$(find /tmp/site -name index.html | head -1)")" /tmp/html/ArabicBible-HTML <<'PY'
-          import base64, re, sys
-          from PIL import Image
-          d, o = sys.argv[1] + '/', sys.argv[2] + '/'
-          r = lambda f: open(d + f, encoding='utf-8').read()
-          b64 = lambda f: base64.b64encode(open(d + f, 'rb').read()).decode()
-          css = re.sub(r'url\((fonts/[^)]+)\)', lambda m: 'url(data:font/woff2;base64,' + b64(m.group(1)) + ')', r('app.css'))
-          i192 = 'data:image/png;base64,' + b64('icon-192.png')
-          h = r('index.html')
-          h = re.sub(r'<link rel="stylesheet" href="app\.css[^"]*">', lambda m: '<style>' + css + '</style>', h)
-          h = h.replace('<link rel="icon" type="image/png" href="favicon.png">',
-              '<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,' + b64('favicon.png') + '">\n<link rel="icon" type="image/png" sizes="192x192" href="' + i192 + '">')
-          h = h.replace('<link rel="apple-touch-icon" href="icon-192.png">', '<link rel="apple-touch-icon" href="' + i192 + '">')
-          h = h.replace('src="app-icon.png"', 'src="data:image/png;base64,' + b64('app-icon.png') + '"')
-          h = re.sub(r'<script src="bible\.js[^"]*"></script>', lambda m: '<script>' + r('bible.js').replace('</script', '<\\/script') + '</script>', h)
-          h = re.sub(r'<script src="app\.js[^"]*"></script>', lambda m: '<script>' + r('app.js') + '</script>', h)
-          assert 'src="' not in h.split('<body>')[1].replace('src="data:', ''), 'a file was not embedded'
-          open(o + 'ArabicBible.html', 'w', encoding='utf-8').write(h)
-          Image.open(d + 'icon-512.png').convert('RGBA').save(o + 'ArabicBible.ico', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-          vbs = '\r\n'.join([
-            "' Creates a desktop shortcut with the app icon",
-            'Set sh = CreateObject("WScript.Shell")',
-            'Set fso = CreateObject("Scripting.FileSystemObject")',
-            'here = fso.GetParentFolderName(WScript.ScriptFullName)',
-            'Set lnk = sh.CreateShortcut(sh.SpecialFolders("Desktop") & "\\الكتاب المقدس.lnk")',
-            'lnk.TargetPath = here & "\\ArabicBible.html"',
-            'lnk.WorkingDirectory = here',
-            'lnk.IconLocation = here & "\\ArabicBible.ico, 0"',
-            'lnk.Description = "الكتاب المقدس - إعداد الأب أخنوخ المقاري"',
-            'lnk.Save',
-            'MsgBox "تم إنشاء اختصار «الكتاب المقدس» على سطح المكتب.", 64, "الكتاب المقدس"', ''])
-          open(o + 'Create desktop shortcut.vbs', 'w', encoding='utf-16').write(vbs)
-          open(o + 'README.txt', 'w', encoding='utf-8-sig').write('\r\n'.join([
-            'الكتاب المقدس – إعداد الأب أخنوخ المقاري', '',
-            '1. فك الضغط وضع مجلد ArabicBible-HTML في مكان ثابت (مثل المستندات).',
-            '2. اضغط مرتين على "Create desktop shortcut.vbs"',
-            '   فيظهر على سطح المكتب اختصار «الكتاب المقدس» بأيقونة الشمعة والكتاب.',
-            '3. ArabicBible.html يعمل وحده بدون إنترنت في أي متصفح.', '',
-            'على أندرويد: افتح الملف في Chrome ثم "إضافة إلى الشاشة الرئيسية".', '']))
-          PY
+          SRC="$(dirname "$(find /tmp/site -name index.html | head -1)")"
+          python3 make_html.py "$SRC" /tmp/html/ArabicBible-HTML
           cd /tmp/html && zip -qr ArabicBible-HTML.zip ArabicBible-HTML
           cp ArabicBible-HTML/ArabicBible.html "$GITHUB_WORKSPACE/_site/ArabicBible.html"
           ls -la /tmp/html /tmp/html/ArabicBible-HTML

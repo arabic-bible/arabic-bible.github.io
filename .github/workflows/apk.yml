@@ -170,6 +170,7 @@ jobs:
                       case "jpg": case "jpeg": return "image/jpeg";
                       case "woff2": return "font/woff2";
                       case "json": return "application/json";
+                      case "pdf": return "application/pdf";
                       case "txt": return "text/plain";
                       default: return "application/octet-stream";
                   }
@@ -334,6 +335,7 @@ jobs:
           mkdir -p out
           cp /tmp/app/app/build/outputs/apk/release/app-release.apk "out/ArabicBible-v${VERSION}.apk"
           cp site.zip out/ArabicBible-site.zip
+          curl -fsSL -o out/ArabicBible-PC.zip "https://github.com/arabic-bible/arabic-bible.github.io/releases/download/site-latest/ArabicBible-HTML.zip"
           ls -la out
 
       - name: Publish release
@@ -345,9 +347,11 @@ jobs:
           body: |
             تطبيق «الكتاب المقدس» لأندرويد – يعمل بدون إنترنت.
             حمّل ملف ArabicBible-v${{ env.VERSION }}.apk وثبّته.
+            ArabicBible-PC.zip: نسخة الكمبيوتر بدون إنترنت (ملف HTML واحد + الأيقونة + Create Desktop Shortcut.bat).
             ArabicBible-site.zip: ملفات الموقع نفسها لتركيبها على IIS.
           files: |
             out/ArabicBible-v${{ env.VERSION }}.apk
+            out/ArabicBible-PC.zip
             out/ArabicBible-site.zip
 
       - name: Keep only the newest APK release
